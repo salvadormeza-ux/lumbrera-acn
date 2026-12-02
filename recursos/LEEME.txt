@@ -2,7 +2,7 @@ LUMBRERA + ATALAYA — Iglesia ACN, Templo Central IFA
 Versión 2.2.0 · Informática DLA SpA
 
 INSTALAR
- 1. Descargar Instalar_Lumbrera_ACN.exe en el PC del templo y ejecutarlo
+ 1. Descargar Instalar_Lumbrera_ACN_v2.2.0.exe (o la versión más nueva) en el PC del templo y ejecutarlo
     (Windows puede advertir "editor desconocido": Más información -> Ejecutar de todas formas).
  2. Se instala en C:\Lumbrera con accesos directos "Lumbrera" y "Atalaya" en el escritorio.
     No necesita internet ni instalar Python. Requiere Windows 10/11 con Microsoft Edge (viene con Windows).

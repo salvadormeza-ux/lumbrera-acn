@@ -10,8 +10,12 @@ Informática DLA SpA.
 ## Compilar el instalador
 
 ```
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o Instalar_Lumbrera_ACN.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o Instalar_Lumbrera_ACN_vX.Y.Z.exe .
 ```
 (El ícono y la información de versión se agregan después con `resedit`.)
 
 Ver `recursos/LEEME.txt` y `recursos/CHANGELOG.txt`.
+
+## Versiones
+El instalador lleva la versión en el nombre (`Instalar_Lumbrera_ACN_v2.2.0.exe`), igual que `version` en `config.go`
+y la primera entrada de `recursos/CHANGELOG.txt`.
