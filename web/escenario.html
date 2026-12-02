@@ -24,6 +24,7 @@
   .msg{background:#c0392b;color:#fff;font-size:5vh;font-weight:700;text-align:center;padding:1.4vh 2vw;animation:latir 1.2s infinite}
   .modo{font-size:2.2vh;padding:.3vh 1vw;border-radius:6px;background:#1d2f45;color:#9fc2e6}
   .cuenta{color:#9bd3ff}
+  .actual img{position:absolute;inset:3.5vh 0 0 0;width:100%;height:calc(100% - 3.5vh);object-fit:contain;display:none}
 </style>
 </head>
 <body>
@@ -34,7 +35,7 @@
     <span class="crono" id="crono" title="Cronómetro del predicador">00:00</span>
   </header>
   <main>
-    <div class="actual"><div class="etq" id="ref"></div><div class="caja" id="caja"><div class="texto" id="texto"></div></div></div>
+    <div class="actual"><div class="etq" id="ref"></div><div class="caja" id="caja"><div class="texto" id="texto"></div></div><img id="foto" alt=""></div>
     <div class="sig" id="sig"></div>
   </main>
   <div class="msg" id="msg" style="display:none"></div>
@@ -45,6 +46,9 @@ const $ = s => document.querySelector(s);
 let ult = '';
 function render(e) {
   const l = e.actual || { texto: '' };
+  const f = $('#foto');
+  f.style.display = l.imagen ? 'block' : 'none';
+  if (l.imagen && f.dataset.n !== l.imagen) { f.dataset.n = l.imagen; f.src = '/imagenes/' + encodeURIComponent(l.imagen); }
   const k = l.texto + innerWidth + innerHeight;
   if (k !== ult) {
     ult = k;
@@ -53,7 +57,7 @@ function render(e) {
   }
   $('#ref').textContent = [l.etiqueta, l.ref].filter(Boolean).join(' · ');
   const s = e.siguiente;
-  $('#sig').innerHTML = s && s.texto ? '<b>SIGUIENTE' + (s.etiqueta ? ' · ' + escaparHTML(s.etiqueta) : '') + '</b>' + escaparHTML(s.texto) : '';
+  $('#sig').innerHTML = s && s.imagen ? '<b>SIGUIENTE</b>🖼️ ' + escaparHTML(s.ref || s.imagen) : s && s.texto ? '<b>SIGUIENTE' + (s.etiqueta ? ' · ' + escaparHTML(s.etiqueta) : '') + '</b>' + escaparHTML(s.texto) : '';
   $('#modo').textContent = { texto: 'EN PANTALLA', negro: 'PANTALLA NEGRA', limpio: 'SOLO FONDO', logo: 'LOGO' }[e.modo] || '';
   $('#msg').style.display = e.mensaje_escenario ? '' : 'none';
   $('#msg').textContent = e.mensaje_escenario;

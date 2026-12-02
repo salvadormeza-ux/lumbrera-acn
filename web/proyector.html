@@ -17,6 +17,8 @@
   #logo{opacity:0}
   #logo img{max-width:46vw;max-height:46vh;object-fit:contain;filter:drop-shadow(0 6px 30px rgba(0,0,0,.45))}
   #logo .nombre{font-size:6vh;font-weight:700;letter-spacing:.04em;text-align:center;padding:0 6vw}
+  #fotos{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s}
+  #fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s ease}
   #cuenta{opacity:0}
   #cuenta .t{font-size:5vh;opacity:.9;margin-bottom:2vh;text-align:center;padding:0 5vw}
   #cuenta .n{font-size:24vh;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
@@ -34,6 +36,7 @@
   <div class="capa" id="logo"></div>
   <div class="capa" id="capaA"><div class="caja"><div class="texto"></div></div><div class="ref"></div></div>
   <div class="capa" id="capaB" style="opacity:0"><div class="caja"><div class="texto"></div></div><div class="ref"></div></div>
+  <div id="fotos"><img id="fotoA" alt=""><img id="fotoB" alt=""></div>
   <div class="capa" id="cuenta"><div class="t"></div><div class="n"></div></div>
   <div id="aviso"><span></span></div>
 </div>
@@ -85,10 +88,29 @@ function pintarTexto(e) {
   capaVisible = nueva;
 }
 
+// ---------- fotos (lámina de imagen a pantalla completa) ----------
+let fotoVisible = null, ultimaFoto = '';
+function pintarFoto(e) {
+  const n = (e.actual && e.actual.imagen) || '';
+  if (n === ultimaFoto) return;
+  ultimaFoto = n;
+  if (!n) return;
+  const nueva = fotoVisible === $('#fotoA') ? $('#fotoB') : $('#fotoA');
+  const anterior = fotoVisible;
+  nueva.onload = () => { nueva.style.opacity = 1; if (anterior) anterior.style.opacity = 0; };
+  nueva.onerror = () => { nueva.style.opacity = 0; };
+  nueva.src = '/imagenes/' + encodeURIComponent(n);
+  fotoVisible = nueva;
+}
+function hayFoto(e) { return !!(e.actual && e.actual.imagen); }
+
 function render(e) {
   aplicarEstilo(e);
-  const mostrarTexto = e.modo === 'texto' && !e.cuenta.activa;
-  pintarTexto(e);
+  const foto = hayFoto(e);
+  const mostrarTexto = e.modo === 'texto' && !e.cuenta.activa && !foto;
+  pintarFoto(e);
+  $('#fotos').style.opacity = foto && e.modo === 'texto' && !e.cuenta.activa ? 1 : 0;
+  pintarTexto(foto ? Object.assign({}, e, { actual: { texto: '', ref: '' } }) : e);
   $('#capaA').style.visibility = $('#capaB').style.visibility = mostrarTexto ? 'visible' : 'hidden';
   $('#logo').style.opacity = e.modo === 'logo' && !e.cuenta.activa ? 1 : 0;
   $('#negro').style.opacity = e.modo === 'negro' ? 1 : 0;
@@ -114,7 +136,8 @@ function tic() {
     $('#cuenta').style.opacity = activa ? 1 : 0;
     if (activa) $('#cuenta .n').textContent = mmss(Math.max(0, resta + 999));
     if (e.cuenta.activa) {
-      const mostrarTexto = e.modo === 'texto' && !activa;
+      const mostrarTexto = e.modo === 'texto' && !activa && !hayFoto(e);
+      $('#fotos').style.opacity = hayFoto(e) && e.modo === 'texto' && !activa ? 1 : 0;
       $('#capaA').style.visibility = $('#capaB').style.visibility = mostrarTexto ? 'visible' : 'hidden';
       $('#logo').style.opacity = e.modo === 'logo' && !activa ? 1 : 0;
     }

@@ -1,6 +1,16 @@
 LUMBRERA — Registro de versiones
 Informática DLA SpA
 
+2.2.0 — 01-12-2026
+ - Nueva pestaña «Imágenes»: cargue fotos JPG o PNG (también WEBP, GIF o BMP), varias a la vez,
+   con el botón «+ Agregar fotos» o arrastrándolas sobre la consola.
+ - Clic en una foto para proyectarla a pantalla completa (sin recortar, sobre fondo negro) y
+   avanzar con las flechas; opción «Pasar solas cada N segundos» para presentaciones de fotos.
+ - Las fotos se pueden agregar a la Lista del culto («+ Lista») y buscar por nombre.
+ - Atajo en «Avisos y tiempos» para subir fotos e ir a la galería.
+ - Control desde el celular: pestaña «Fotos» para subir fotos desde el teléfono y proyectarlas.
+ - La pantalla de escenario y la vista «En vivo» de la consola muestran la foto en pantalla.
+
 2.1.0 — 22-11-2026
  - Consola y panel de Atalaya se abren en su propia ventana de programa (sin pestañas ni barra
    del navegador), con perfil separado.

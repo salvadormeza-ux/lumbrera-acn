@@ -39,6 +39,7 @@ type Lamina struct {
 	Texto    string `json:"texto"`
 	Ref      string `json:"ref"`
 	Etiqueta string `json:"etiqueta,omitempty"`
+	Imagen   string `json:"imagen,omitempty"` // foto de la carpeta «imagenes» (lámina de imagen)
 }
 
 type Estado struct {
@@ -99,7 +100,7 @@ func nuevaApp(dir string) (*App, error) {
 		}
 		escribirJSON(a.cfgPath, a.cfg)
 	}
-	for _, d := range []string{"biblias", "canciones", "fondos"} {
+	for _, d := range []string{"biblias", "canciones", "fondos", "imagenes"} {
 		os.MkdirAll(filepath.Join(a.datos, d), 0o755)
 	}
 	asegurarBibliaIncluida(filepath.Join(a.datos, "biblias"))
@@ -309,6 +310,27 @@ func (a *App) rutas() http.Handler {
 		w.Header().Set("Cache-Control", "max-age=3600")
 		http.ServeFile(w, r, filepath.Join(a.datos, "fondos", n))
 	})
+	mux.HandleFunc("GET /imagenes/{nombre}", func(w http.ResponseWriter, r *http.Request) {
+		n := filepath.Base(r.PathValue("nombre"))
+		w.Header().Set("Cache-Control", "max-age=3600")
+		http.ServeFile(w, r, filepath.Join(a.datos, "imagenes", n))
+	})
+	mux.HandleFunc("GET /api/imagenes", a.conAuth(func(w http.ResponseWriter, r *http.Request) {
+		jsonOK(w, a.listarImagenes())
+	}))
+	mux.HandleFunc("POST /api/imagenes", a.conAuth(a.subirImagenes))
+	mux.HandleFunc("DELETE /api/imagenes/{nombre}", a.conAuth(func(w http.ResponseWriter, r *http.Request) {
+		n := filepath.Base(r.PathValue("nombre"))
+		if !extImagen(n) {
+			jsonError(w, 400, "nombre inválido")
+			return
+		}
+		if err := os.Remove(filepath.Join(a.datos, "imagenes", n)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			jsonError(w, 500, err.Error())
+			return
+		}
+		jsonOK(w, map[string]bool{"ok": true})
+	}))
 	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) {
 		jsonOK(w, map[string]string{"app": "lumbrera", "version": version})
 	})
@@ -352,6 +374,11 @@ func (a *App) rutas() http.Handler {
 		if len(req.Laminas) > 0 {
 			if len(req.Laminas) > 400 {
 				req.Laminas = req.Laminas[:400]
+			}
+			for i := range req.Laminas {
+				if req.Laminas[i].Imagen != "" {
+					req.Laminas[i].Imagen = filepath.Base(req.Laminas[i].Imagen)
+				}
 			}
 			e.Laminas = req.Laminas
 			a.irA(req.Indice)
@@ -756,6 +783,86 @@ func (a *App) listarFondos() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ---------- galería de imágenes para proyectar ----------
+
+type ImagenInfo struct {
+	Nombre string `json:"nombre"`
+	Bytes  int64  `json:"bytes"`
+	Fecha  int64  `json:"fecha"`
+}
+
+func extImagen(n string) bool {
+	switch strings.ToLower(filepath.Ext(n)) {
+	case ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp":
+		return true
+	}
+	return false
+}
+
+func (a *App) listarImagenes() []ImagenInfo {
+	ents, _ := os.ReadDir(filepath.Join(a.datos, "imagenes"))
+	out := []ImagenInfo{}
+	for _, e := range ents {
+		if e.IsDir() || !extImagen(e.Name()) {
+			continue
+		}
+		inf, err := e.Info()
+		if err != nil {
+			continue
+		}
+		out = append(out, ImagenInfo{e.Name(), inf.Size(), inf.ModTime().UnixMilli()})
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Nombre) < strings.ToLower(out[j].Nombre) })
+	return out
+}
+
+// subirImagenes recibe varias fotos a la vez (campo «archivos»); no reemplaza fotos con el mismo nombre.
+func (a *App) subirImagenes(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 600<<20)
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		jsonError(w, 400, "las fotos superan el máximo (600 MB por envío)")
+		return
+	}
+	dir := filepath.Join(a.datos, "imagenes")
+	os.MkdirAll(dir, 0o755)
+	subidas, errores := []string{}, []string{}
+	for _, h := range r.MultipartForm.File["archivos"] {
+		if !extImagen(h.Filename) {
+			errores = append(errores, h.Filename+": use JPG, PNG, WEBP, GIF o BMP")
+			continue
+		}
+		ext := strings.ToLower(filepath.Ext(h.Filename))
+		if ext == ".jpeg" {
+			ext = ".jpg"
+		}
+		base := nombreArchivoSeguro(strings.TrimSuffix(filepath.Base(h.Filename), filepath.Ext(h.Filename)))
+		nombre := base + ext
+		for k := 2; ; k++ {
+			if _, err := os.Stat(filepath.Join(dir, nombre)); errors.Is(err, os.ErrNotExist) {
+				break
+			}
+			nombre = fmt.Sprintf("%s_%d%s", base, k, ext)
+		}
+		f, err := h.Open()
+		if err != nil {
+			errores = append(errores, h.Filename+": "+err.Error())
+			continue
+		}
+		dst, err := os.Create(filepath.Join(dir, nombre))
+		if err == nil {
+			_, err = io.Copy(dst, f)
+			dst.Close()
+		}
+		f.Close()
+		if err != nil {
+			errores = append(errores, h.Filename+": "+err.Error())
+			continue
+		}
+		subidas = append(subidas, nombre)
+	}
+	jsonOK(w, map[string]any{"subidas": subidas, "errores": errores})
 }
 
 func (a *App) subirImagen(w http.ResponseWriter, r *http.Request) {

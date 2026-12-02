@@ -58,6 +58,7 @@
     <button class="btn sel" data-t="laminas">Láminas</button>
     <button class="btn" data-t="canciones">Canciones</button>
     <button class="btn" data-t="biblia">Biblia</button>
+    <button class="btn" data-t="fotos">Fotos</button>
   </div>
 
   <div data-p="laminas" class="listac" id="laminas"></div>
@@ -70,6 +71,12 @@
   <div data-p="biblia" class="oculto">
     <div class="fila"><input type="text" id="qB" class="crece" placeholder="Ej: Juan 3:16"><button class="btn pri" id="irB">Ir</button></div>
     <p class="ayuda">Proyecta el versículo y luego avanza con ▶.</p>
+  </div>
+  <div data-p="fotos" class="oculto">
+    <button class="btn pri" id="fSubir" style="width:100%;padding:12px">📷 Subir fotos desde el celular</button>
+    <input type="file" id="fArch" accept="image/*" multiple class="oculto">
+    <p class="ayuda">Toque una foto para proyectarla; luego avance con ▶.</p>
+    <div id="fLista" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
   </div>
   <p class="firma" style="text-align:center;margin-top:auto">Lumbrera · Informática DLA SpA · <a href="/">Consola completa</a></p>
 </div>
@@ -101,9 +108,9 @@ $$('[data-t]').forEach(b => b.onclick = () => {
 let ultLam = '';
 function render(e) {
   const l = e.actual || {};
-  $('#texto').textContent = l.texto || '—';
+  $('#texto').textContent = l.imagen ? '🖼️ ' + (l.ref || l.imagen) : (l.texto || '—');
   $('#ref').textContent = [l.etiqueta, l.ref].filter(Boolean).join(' · ');
-  $('#sig').textContent = e.siguiente ? 'Siguiente: ' + e.siguiente.texto : '';
+  $('#sig').textContent = e.siguiente ? 'Siguiente: ' + (e.siguiente.imagen ? '🖼️ ' + (e.siguiente.ref || e.siguiente.imagen) : e.siguiente.texto) : '';
   $('#titulo').textContent = e.titulo || e.iglesia || '';
   $('#modo').textContent = { texto: 'EN VIVO', negro: 'NEGRO', limpio: 'SOLO FONDO', logo: 'LOGO' }[e.modo] || '';
   $$('[data-modo]').forEach(b => b.classList.toggle('activo', b.dataset.modo === e.modo && e.modo !== 'texto'));
@@ -111,11 +118,13 @@ function render(e) {
   const k = e.conjunto_id + ':' + lam.length;
   if (k !== ultLam) {
     ultLam = k;
-    $('#laminas').innerHTML = lam.length ? '' : '<p class="suave pequeno">Cuando se proyecte una canción o pasaje, sus láminas aparecen aquí.</p>';
+    $('#laminas').innerHTML = lam.length ? '' : '<p class="suave pequeno">Cuando se proyecte una canción, pasaje o fotos, sus láminas aparecen aquí.</p>';
     lam.forEach((x, i) => {
       const d = document.createElement('div');
       d.className = 'lam'; d.dataset.i = i;
-      d.innerHTML = (x.etiqueta ? `<small>${escaparHTML(x.etiqueta)}</small>` : '') + escaparHTML(x.texto);
+      d.innerHTML = x.imagen
+        ? `<img src="/imagenes/${encodeURIComponent(x.imagen)}" loading="lazy" alt="" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:6px;display:block"><small>${escaparHTML(x.ref || x.imagen)}</small>`
+        : (x.etiqueta ? `<small>${escaparHTML(x.etiqueta)}</small>` : '') + escaparHTML(x.texto);
       d.onclick = () => { vibrar(); api('POST', '/api/navegar', { indice: i }); };
       $('#laminas').appendChild(d);
     });
@@ -165,6 +174,38 @@ async function irBiblia() {
 $('#irB').onclick = irBiblia;
 $('#qB').onkeydown = e => { if (e.key === 'Enter') irBiblia(); };
 buscarC();
+
+// fotos
+let fotos = [];
+async function cargarFotos() {
+  fotos = await api('GET', '/api/imagenes');
+  const c = $('#fLista'); c.innerHTML = fotos.length ? '' : '<p class="suave pequeno">Aún no hay fotos.</p>';
+  fotos.forEach((f, i) => {
+    const d = document.createElement('div'); d.className = 'lam'; d.style.padding = '4px';
+    d.innerHTML = `<img src="/imagenes/${encodeURIComponent(f.nombre)}?v=${f.fecha}" loading="lazy" alt="" style="width:100%;aspect-ratio:16/9;object-fit:contain;background:#000;border-radius:6px;display:block">`;
+    d.onclick = async () => {
+      vibrar();
+      await api('POST', '/api/mostrar', { tipo: 'imagen', titulo: 'Imágenes', conjunto_id: 'f' + Date.now(), indice: i,
+        laminas: fotos.map(x => ({ texto: '', ref: x.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' '), imagen: x.nombre })) }).catch(e => toast(e.message, true));
+      $$('[data-t]')[0].click();
+    };
+    c.appendChild(d);
+  });
+}
+$$('[data-t]').forEach(b => b.addEventListener('click', () => { if (b.dataset.t === 'fotos') cargarFotos(); }));
+$('#fSubir').onclick = () => $('#fArch').click();
+$('#fArch').onchange = async e => {
+  const fs = [...e.target.files]; e.target.value = '';
+  if (!fs.length) return;
+  toast('Subiendo ' + fs.length + ' foto(s)…');
+  const fd = new FormData(); fs.forEach(f => fd.append('archivos', f));
+  try {
+    const r = await fetch('/api/imagenes', { method: 'POST', body: fd });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Error');
+    toast(j.subidas.length + ' foto(s) agregada(s)', j.errores && j.errores.length);
+    cargarFotos();
+  } catch (err) { toast(err.message, true); }
+};
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 LUMBRERA + ATALAYA — Iglesia ACN, Templo Central IFA
-Versión 2.1.0 · Informática DLA SpA
+Versión 2.2.0 · Informática DLA SpA
 
 INSTALAR
  1. Descargar Instalar_Lumbrera_ACN.exe en el PC del templo y ejecutarlo
@@ -20,7 +20,8 @@ DIRECCIONES (desde este PC: localhost; desde el celular en el Wi-Fi: la IP del P
  Consola ......... http://localhost:8092/            clave inicial: acn2026
  Control celular . http://IP-DEL-PC:8092/control     (botones grandes para manejar desde la banca)
  Proyector ....... http://localhost:8092/proyector
- Escenario ....... http://localhost:8092/escenario   (músicos / predicador)
+ Escenario ....... http://localhost:8092/escenario   (músicos / predicador; se puede abrir en
+                   cualquier equipo del Wi-Fi: http://IP-DEL-PC:8092/escenario)
  Letras para OBS . http://localhost:8092/obs         (Fuente de navegador 1920x1080, fondo transparente)
  Panel Atalaya ... http://localhost:8080/            clave inicial: acn2026
 
@@ -31,7 +32,10 @@ PRIMEROS PASOS
     Viene incluida la Reina-Valera 1909 (dominio público).
  3. Canciones: "+ Nueva" o "Importar…" (.txt, OpenLyrics .xml o .zip exportado de Holyrics) (una canción por archivo; línea en blanco = nueva lámina;
     opcional: primeras líneas "Título:", "Autor:", "Tono:"; etiquetas como [Coro] o [Estrofa 2]).
- 4. Cambiar la clave en Ajustes (consola) o en C:\Lumbrera\lumbrera\config.json
+ 4. Fotos: pestaña "Imágenes" -> "+ Agregar fotos" (JPG o PNG, varias a la vez, o arrastrarlas
+    a la consola). Clic en una foto para proyectarla; "Pasar solas cada N seg" para una presentación.
+    Desde el celular: /control -> pestaña "Fotos" -> "Subir fotos desde el celular".
+ 5. Cambiar la clave en Ajustes (consola) o en C:\Lumbrera\lumbrera\config.json
     y C:\Lumbrera\atalaya\config.json.
 
 TECLAS EN LA CONSOLA

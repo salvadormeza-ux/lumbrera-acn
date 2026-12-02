@@ -42,13 +42,14 @@ function irPestana(t) {
   $$('[data-panel]').forEach(p => p.classList.toggle('oculto', p.dataset.panel !== t));
   if (t === 'ajustes') cargarAjustes();
   if (t === 'lista') pintarLista();
+  if (t === 'imagenes') cargarImagenes();
 }
 $$('#nav button').forEach(b => b.onclick = () => irPestana(b.dataset.tab));
 
 // ---------- conjuntos de láminas ----------
 // Un conjunto: {tipo, titulo, laminas:[{texto,ref,etiqueta}], indice, ...}
 let vivo = null;                  // conjunto que está en pantalla
-const conj = { cancion: null, biblia: null, texto: null };
+const conj = { cancion: null, biblia: null, texto: null, imagen: null };
 
 let ultimoMostrar = 0, enviando = 0;
 // si otro equipo (p. ej. el celular) proyectó otra cosa, la consola deja de considerar suyo el conjunto
@@ -74,7 +75,7 @@ async function mostrar(c, i) {
       await post('/api/navegar', { indice: i });
     } else {
       await post('/api/mostrar', { tipo: c.tipo, titulo: c.titulo || '', conjunto_id: c.uid, indice: i,
-        laminas: c.laminas.map(l => ({ texto: l.texto, ref: l.ref || '', etiqueta: l.etiqueta || '' })) });
+        laminas: c.laminas.map(l => ({ texto: l.texto || '', ref: l.ref || '', etiqueta: l.etiqueta || '', imagen: l.imagen || '' })) });
     }
   } catch (e) { toast(e.message, true); }
   finally { enviando--; }
@@ -88,7 +89,7 @@ async function navegar(d) {
     return post('/api/navegar', { delta: d }).catch(e => toast(e.message, true));
   }
   if (!c) {
-    c = pestana === 'biblia' ? conj.biblia : pestana === 'tiempos' ? conj.texto : conj.cancion;
+    c = pestana === 'biblia' ? conj.biblia : pestana === 'tiempos' ? conj.texto : pestana === 'imagenes' ? conj.imagen : conj.cancion;
     if (!c) return;
     return mostrar(c, d > 0 ? 0 : c.laminas.length - 1);
   }
@@ -99,16 +100,17 @@ async function navegar(d) {
     if (nuevo) mostrar(nuevo, d > 0 ? 0 : nuevo.laminas.length - 1);
     return;
   }
+  if (c.tipo === 'imagen' && (i < 0 || i >= c.laminas.length)) return mostrar(c, d > 0 ? 0 : c.laminas.length - 1); // vuelve a empezar
   if (i < 0 || i >= c.laminas.length) return;
   mostrar(c, i);
 }
 
 function pintarVivos() {
-  $$('.lamina[data-conj]').forEach(el => {
+  $$('.lamina[data-conj], .foto[data-conj]').forEach(el => {
     const c = conj[el.dataset.conj];
     el.classList.toggle('vivo', !!c && c === vivo && Number(el.dataset.i) === c.indice);
   });
-  const v = $('.lamina.vivo');
+  const v = $('.lamina.vivo, .foto.vivo');
   if (v) v.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
@@ -165,7 +167,9 @@ function renderEstado(e) {
   $('#modoActual').textContent = { texto: '● En pantalla', negro: '■ Negro', limpio: '○ Solo fondo', logo: '✦ Logo' }[e.modo] || e.modo;
   $('#modoActual').style.borderColor = e.modo === 'texto' ? 'var(--vivo)' : 'var(--borde)';
   const l = e.actual || {};
-  $('#textoActual').textContent = l.texto || '';
+  $('#textoActual').textContent = l.imagen ? '' : (l.texto || '');
+  $('#imgActual').classList.toggle('oculto', !l.imagen);
+  if (l.imagen && $('#imgActual').dataset.n !== l.imagen) { $('#imgActual').dataset.n = l.imagen; $('#imgActual').src = '/imagenes/' + encodeURIComponent(l.imagen); }
   $('#refActual').textContent = [l.etiqueta, l.ref].filter(Boolean).join(' · ');
   $('#latAviso').textContent = e.aviso_activo ? '● Visible' : 'Oculto';
   $('#avisoEstado').textContent = e.aviso_activo ? '● Visible' : 'Oculto';
@@ -429,7 +433,7 @@ function agregarALista(item) { lista.push(item); guardarLista(); toast('Agregado
 function pintarLista() {
   const cont = $('#listaCulto');
   cont.innerHTML = lista.length ? '' : '<p class="suave">La lista está vacía.</p>';
-  const ico = { cancion: '🎵', biblia: '📖', texto: '📝' };
+  const ico = { cancion: '🎵', biblia: '📖', texto: '📝', imagen: '🖼️' };
   lista.forEach((it, i) => {
     const d = document.createElement('div');
     d.className = 'item fila';
@@ -452,9 +456,17 @@ async function abrirItem(it) {
     if (it.biblia && [...$('#selBiblia').options].some(o => o.value === it.biblia)) { $('#selBiblia').value = it.biblia; await cargarLibros(); }
     $('#refBiblia').value = it.ref; irReferencia();
   } else if (it.tipo === 'texto') proyectarTexto(it.titulo, it.texto);
+  else if (it.tipo === 'imagen') {
+    irPestana('imagenes');
+    await cargarImagenes();
+    const i = conj.imagen ? conj.imagen.laminas.findIndex(l => l.imagen === it.nombre) : -1;
+    if (i < 0) return toast('La foto «' + it.titulo + '» ya no está en la galería', true);
+    mostrar(conj.imagen, i);
+  }
 }
 $('#listaVaciar').onclick = () => { if (lista.length && confirm('¿Vaciar la lista del culto?')) { lista = []; guardarLista(); } };
 $('#listaTexto').onclick = () => { irPestana('tiempos'); $('#libreTexto').focus(); };
+$('#listaImagen').onclick = () => { irPestana('imagenes'); toast('Use «+ Lista» en la foto que quiera agregar'); };
 
 // ---------- AVISOS Y TIEMPOS ----------
 $('#avisoMostrar').onclick = () => post('/api/aviso', { texto: $('#avisoTexto').value, activo: true }).catch(e => toast(e.message, true));
@@ -478,6 +490,97 @@ $('#libreALista').onclick = () => {
   const t = $('#libreTexto').value.trim(); if (!t) return toast('Escriba un texto', true);
   agregarALista({ tipo: 'texto', titulo: $('#libreTitulo').value.trim() || t.split('\n')[0].slice(0, 40), texto: t });
 };
+
+// ---------- IMÁGENES ----------
+let imagenes = [], tAutoImg = null;
+const nombreLindo = n => n.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+async function cargarImagenes() {
+  try { imagenes = await get('/api/imagenes'); } catch (e) { toast(e.message, true); return; }
+  pintarGaleria();
+}
+function pintarGaleria() {
+  const q = $('#imgBuscar').value.trim().toLowerCase();
+  let ls = imagenes.filter(f => !q || f.nombre.toLowerCase().includes(q));
+  if ($('#imgOrden').value === 'fecha') ls = [...ls].sort((a, b) => b.fecha - a.fecha);
+  const anterior = conj.imagen;
+  const c = { tipo: 'imagen', titulo: 'Imágenes', laminas: ls.map(f => ({ texto: '', ref: nombreLindo(f.nombre), imagen: f.nombre })), indice: -1 };
+  // conservar el conjunto en vivo si son las mismas fotos en el mismo orden
+  if (anterior && anterior.laminas.map(l => l.imagen).join('|') === c.laminas.map(l => l.imagen).join('|')) Object.assign(anterior, { laminas: c.laminas });
+  else { conj.imagen = c; if (vivo === anterior) vivo = null; }
+  const cont = $('#galeria');
+  cont.innerHTML = ls.length ? '' : `<p class="suave">${imagenes.length ? 'Sin resultados.' : 'Todavía no hay fotos. Agregue las primeras con «+ Agregar fotos».'}</p>`;
+  ls.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'foto'; d.dataset.conj = 'imagen'; d.dataset.i = i; d.title = f.nombre;
+    d.innerHTML = `<img loading="lazy" src="/imagenes/${encodeURIComponent(f.nombre)}?v=${f.fecha}" alt=""><span class="n">${i + 1}</span>
+      <div class="pie"><span>${escaparHTML(nombreLindo(f.nombre))}</span><button class="btn" data-a="lista" title="Agregar a la lista del culto">+ Lista</button><button class="btn peligro" data-a="del" title="Borrar foto">✕</button></div>`;
+    d.onclick = async ev => {
+      const a = ev.target.dataset.a;
+      if (a === 'lista') return agregarALista({ tipo: 'imagen', nombre: f.nombre, titulo: nombreLindo(f.nombre) });
+      if (a === 'del') {
+        if (!confirm(`¿Borrar la foto «${nombreLindo(f.nombre)}»?`)) return;
+        try { await api('DELETE', '/api/imagenes/' + encodeURIComponent(f.nombre)); toast('Foto borrada'); cargarImagenes(); } catch (e) { toast(e.message, true); }
+        return;
+      }
+      mostrar(conj.imagen, i);
+    };
+    cont.appendChild(d);
+  });
+  pintarVivos();
+}
+async function subirFotos(files) {
+  files = [...files].filter(f => /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name) || /^image\//.test(f.type));
+  if (!files.length) return toast('Elija fotos JPG o PNG', true);
+  irPestana('imagenes');
+  let subidas = 0, errores = [];
+  // en tandas, para no mandar cientos de MB de una vez
+  for (let k = 0; k < files.length; k += 15) {
+    const fd = new FormData();
+    files.slice(k, k + 15).forEach(f => fd.append('archivos', f));
+    toast(`Subiendo fotos… ${Math.min(k + 15, files.length)} de ${files.length}`);
+    try { const r = await post('/api/imagenes', fd); subidas += r.subidas.length; errores = errores.concat(r.errores || []); }
+    catch (e) { errores.push(e.message); }
+  }
+  await cargarImagenes();
+  toast(`${subidas} foto(s) agregada(s)` + (errores.length ? ' · ' + errores.length + ' con error: ' + errores[0] : ''), errores.length > 0);
+}
+$('#imgSubir').onclick = $('#tImgSubir').onclick = () => $('#imgArchivos').click();
+$('#tImgVer').onclick = () => irPestana('imagenes');
+$('#imgArchivos').onchange = e => { const f = [...e.target.files]; e.target.value = ''; subirFotos(f); };
+$('#imgBuscar').oninput = pintarGaleria;
+$('#imgOrden').onchange = pintarGaleria;
+// arrastrar y soltar fotos sobre la consola
+const zonaPrincipal = $('.principal');
+['dragenter', 'dragover'].forEach(ev => zonaPrincipal.addEventListener(ev, e => {
+  if (![...(e.dataTransfer.types || [])].includes('Files')) return;
+  e.preventDefault(); zonaPrincipal.classList.add('encima');
+}));
+['dragleave', 'drop'].forEach(ev => zonaPrincipal.addEventListener(ev, e => {
+  if (ev === 'dragleave' && zonaPrincipal.contains(e.relatedTarget)) return;
+  zonaPrincipal.classList.remove('encima');
+}));
+zonaPrincipal.addEventListener('drop', e => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  const fotos = [...e.dataTransfer.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
+  if (fotos.length) subirFotos(fotos);
+});
+// pasar solas
+function programarAuto() {
+  clearInterval(tAutoImg); tAutoImg = null;
+  if (!$('#imgAuto').checked) return;
+  const seg = Math.max(2, Number($('#imgSeg').value) || 8);
+  tAutoImg = setInterval(() => {
+    const e = Vivo.estado;
+    if (!conj.imagen || vivo !== conj.imagen || !e || e.modo !== 'texto') return; // solo si las fotos están en pantalla
+    navegar(1);
+  }, seg * 1000);
+}
+$('#imgAuto').onchange = () => {
+  programarAuto();
+  if ($('#imgAuto').checked && conj.imagen && vivo !== conj.imagen && conj.imagen.laminas.length) mostrar(conj.imagen, 0);
+};
+$('#imgSeg').onchange = programarAuto;
 
 // ---------- AJUSTES ----------
 let info = null;
