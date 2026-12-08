@@ -13,22 +13,32 @@
     .movil .btn{flex:1;padding:12px;font-size:16px}
     .principal{padding-bottom:80px}
   }
-  .galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
-  .foto{position:relative;border:2px solid var(--borde);border-radius:9px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:16/9;transition:border-color .12s}
-  .foto:hover{border-color:#2f6da3}
-  .foto.vivo{border-color:var(--vivo);box-shadow:0 0 0 2px rgba(255,77,94,.35)}
-  .foto img{width:100%;height:100%;object-fit:contain;display:block}
-  .foto .pie{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;align-items:center;padding:4px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:11.5px}
-  .foto .pie span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .foto .pie .btn{padding:2px 7px;font-size:11px}
-  .foto .n{position:absolute;top:5px;left:6px;font-size:11px;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:5px}
-  .soltar{margin-top:10px;border:2px dashed var(--borde);border-radius:10px;padding:14px;text-align:center;color:var(--suave);font-size:13px}
-  .soltar.encima,.principal.encima .soltar{border-color:var(--celeste);background:rgba(47,159,232,.08);color:var(--texto)}
   .vivo-img{width:100%;max-height:120px;object-fit:contain;border-radius:6px;background:#000}
   .vivo-texto{white-space:pre-line;font-size:13px;line-height:1.4;max-height:120px;overflow:auto;color:#cfe3f7}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-canciones" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-biblia" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M12 7v6M9.5 9.5h5"/></symbol>
+    <symbol id="i-imagenes" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-medios" viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3z"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 12h1M7 8v8M11 4v16M15 8v8M19 10v4"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-tiempos" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-volumen" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-repetir" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a3 3 0 0 1 0 6"/></symbol>
+    <symbol id="i-mensaje" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-texto" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+  </defs>
+</svg>
 <div class="app">
   <div class="barra">
     <div class="marca"><div class="icono" style="background:#fff;padding:2px"><img src="/static/logo-ifa.png" alt="Iglesia Familia Apostólica" style="width:100%;height:100%;object-fit:contain"></div>
@@ -46,12 +56,14 @@
 
   <div class="cuerpo">
     <nav class="nav" id="nav">
-      <button data-tab="canciones" class="sel">🎵 Canciones</button>
-      <button data-tab="biblia">📖 Biblia</button>
-      <button data-tab="imagenes">🖼️ Imágenes</button>
-      <button data-tab="lista">📋 Lista del culto</button>
-      <button data-tab="tiempos">⏱️ Avisos y tiempos</button>
-      <button data-tab="ajustes">⚙️ Ajustes</button>
+      <button data-tab="canciones" class="sel"><svg class="ico"><use href="#i-canciones"/></svg>Canciones</button>
+      <button data-tab="biblia"><svg class="ico"><use href="#i-biblia"/></svg>Biblia</button>
+      <button data-tab="imagenes"><svg class="ico"><use href="#i-imagenes"/></svg>Imágenes</button>
+      <button data-tab="medios"><svg class="ico"><use href="#i-medios"/></svg>Videos y audio</button>
+      <button data-tab="lista"><svg class="ico"><use href="#i-lista"/></svg>Lista del culto</button>
+      <button data-tab="tiempos"><svg class="ico"><use href="#i-tiempos"/></svg>Avisos y tiempos</button>
+      <div class="crece"></div>
+      <button data-tab="ajustes"><svg class="ico"><use href="#i-ajustes"/></svg>Ajustes</button>
     </nav>
 
     <main class="principal">
@@ -130,12 +142,41 @@
         <div class="galeria" id="galeria"></div>
       </section>
 
+      <!-- VIDEOS Y AUDIO -->
+      <section data-panel="medios" class="oculto">
+        <div class="fila">
+          <div class="crece"><h2 style="margin:0">Videos y audio</h2><span class="suave pequeno" id="mMotor"></span></div>
+          <button class="btn pri" id="mSubir"><svg class="ico"><use href="#i-subir"/></svg>Agregar archivos…</button>
+          <input type="file" id="mArchivos" accept="video/*,audio/*,.mp4,.m4v,.webm,.mov,.mkv,.avi,.wmv,.mpg,.mpeg,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.wma" multiple class="oculto">
+        </div>
+        <div class="reproductor" id="reproductor">
+          <div class="rep-info"><span class="rep-tipo" id="rTipo"><svg class="ico"><use href="#i-medios"/></svg></span>
+            <div class="crece" style="min-width:0"><b id="rNombre">Nada en reproducción</b><span class="suave pequeno" id="rEstado">Elija un video o audio de la lista</span></div></div>
+          <div class="rep-barra"><span class="tiempo" id="rActual">00:00</span><input type="range" id="rPos" min="0" max="1000" value="0" disabled><span class="tiempo" id="rTotal">00:00</span></div>
+          <div class="rep-ctrl">
+            <button class="btn redondo" id="rReiniciar" title="Desde el inicio"><svg class="ico"><use href="#i-repetir"/></svg></button>
+            <button class="btn redondo pri grande" id="rPlay" title="Reproducir / pausa"><svg class="ico"><use href="#i-play"/></svg></button>
+            <button class="btn redondo" id="rStop" title="Detener"><svg class="ico"><use href="#i-stop"/></svg></button>
+            <div class="crece"></div>
+            <label class="chip"><input type="checkbox" id="rBucle"> Repetir</label>
+            <svg class="ico suave"><use href="#i-volumen"/></svg><input type="range" id="rVol" min="0" max="100" value="100" style="width:120px">
+          </div>
+        </div>
+        <div class="fila" style="margin-top:12px">
+          <input type="text" id="mBuscar" class="crece" placeholder="Buscar por nombre…">
+          <select id="mFiltro" style="width:auto"><option value="">Todos</option><option value="video">Solo videos</option><option value="audio">Solo audios</option></select>
+        </div>
+        <div class="soltar" id="mSoltar">Arrastre aquí videos (<b>MP4</b>, WEBM, MOV…) o audios (<b>MP3</b>, M4A, WAV…), o use <b>Agregar archivos</b>.</div>
+        <div class="galeria" id="medios"></div>
+      </section>
+
       <!-- LISTA -->
       <section data-panel="lista" class="oculto">
         <div class="fila">
           <h2 class="crece" style="margin:0">Orden del culto</h2>
           <button class="btn chico" id="listaTexto">+ Texto libre</button>
           <button class="btn chico" id="listaImagen">+ Imagen</button>
+          <button class="btn chico" id="listaMedio">+ Video o audio</button>
           <button class="btn chico peligro" id="listaVaciar">Vaciar</button>
         </div>
         <p class="ayuda">Agregue canciones y pasajes con el botón <b>+ Lista</b> de cada pestaña. Haga clic en un elemento para abrirlo.</p>
@@ -146,7 +187,7 @@
       <section data-panel="tiempos" class="oculto">
         <div class="rejilla2">
           <div class="tarjeta">
-            <h2>📢 Aviso que corre abajo</h2>
+            <h2><svg class="ico"><use href="#i-aviso"/></svg>Aviso que corre abajo</h2>
             <textarea id="avisoTexto" style="min-height:70px" placeholder="Ej: Este domingo, almuerzo de hermandad después del culto."></textarea>
             <div class="fila" style="margin-top:8px">
               <button class="btn pri" id="avisoMostrar">Mostrar</button>
@@ -155,7 +196,7 @@
             </div>
           </div>
           <div class="tarjeta">
-            <h2>⏳ Cuenta regresiva</h2>
+            <h2><svg class="ico"><use href="#i-tiempos"/></svg>Cuenta regresiva</h2>
             <div class="fila">
               <div style="width:110px"><label>Minutos</label><input type="number" id="cuentaMin" value="5" min="0.5" step="0.5"></div>
               <div class="crece"><label>Texto</label><input type="text" id="cuentaTexto" value="El culto comienza en"></div>
@@ -167,7 +208,7 @@
             </div>
           </div>
           <div class="tarjeta">
-            <h2>⏱️ Cronómetro del predicador</h2>
+            <h2><svg class="ico"><use href="#i-tiempos"/></svg>Cronómetro del predicador</h2>
             <div class="fila">
               <span class="reloj crece" id="cronoReloj">00:00</span>
               <div style="width:120px"><label style="margin-top:0">Límite (min)</label><input type="number" id="cronoLimite" value="40" min="1"></div>
@@ -180,7 +221,7 @@
             <p class="ayuda">Se ve en la pantalla de escenario (<a href="/escenario" target="_blank">/escenario</a>).</p>
           </div>
           <div class="tarjeta">
-            <h2>💬 Mensaje al escenario</h2>
+            <h2><svg class="ico"><use href="#i-mensaje"/></svg>Mensaje al escenario</h2>
             <input type="text" id="msgEscenario" placeholder="Ej: Quedan 5 minutos · Último coro">
             <div class="fila" style="margin-top:8px">
               <button class="btn pri" id="msgEnviar">Enviar</button>
@@ -189,7 +230,7 @@
             <p class="ayuda">Solo lo ven los músicos y el predicador, no la congregación.</p>
           </div>
           <div class="tarjeta">
-            <h2>🖼️ Imágenes y fotos</h2>
+            <h2><svg class="ico"><use href="#i-imagenes"/></svg>Imágenes y fotos</h2>
             <p class="ayuda" style="margin-top:0">Cargue fotos JPG o PNG y proyéctelas a pantalla completa, una por una o pasando solas.</p>
             <div class="fila">
               <button class="btn pri" id="tImgSubir">+ Agregar fotos…</button>
@@ -197,7 +238,7 @@
             </div>
           </div>
           <div class="tarjeta">
-            <h2>📝 Texto libre</h2>
+            <h2><svg class="ico"><use href="#i-texto"/></svg>Texto libre</h2>
             <input type="text" id="libreTitulo" placeholder="Título o referencia (opcional)">
             <textarea id="libreTexto" style="min-height:90px;margin-top:8px" placeholder="Texto para proyectar. Línea en blanco = nueva lámina."></textarea>
             <div class="fila" style="margin-top:8px">
@@ -232,7 +273,10 @@
             <div class="fila"><select id="aImagen" class="crece"></select><button class="btn chico" data-subir="aImagen">Subir…</button></div>
             <label>Oscurecer la imagen: <b id="aOscV"></b>%</label>
             <input type="range" id="aOsc" min="0" max="90" style="width:100%">
-            <label>Logo (pantalla «Logo»)</label>
+            <h3>Pantalla de descanso (botón Logo · F10)</h3>
+            <label>Imagen a pantalla completa (16:9, recomendado 1920×1080)</label>
+            <div class="fila"><select id="aDescanso" class="crece"></select><button class="btn chico" data-subir="aDescanso">Subir…</button></div>
+            <label>…o logo centrado sobre el fondo (si no eligió imagen)</label>
             <div class="fila"><select id="aLogo" class="crece"></select><button class="btn chico" data-subir="aLogo">Subir…</button></div>
             <div class="fila" style="margin-top:10px;gap:16px">
               <label style="margin:0"><input type="checkbox" id="aSombra"> Sombra</label>
@@ -258,6 +302,13 @@
                 <button class="btn pri" id="abrirProy">Abrir proyector ahora</button>
               </div>
               <p class="ayuda">El proyector debe estar en modo <b>Extender</b> (Windows + P). Doble clic en la ventana del proyector alterna pantalla completa.</p>
+            </div>
+            <div class="tarjeta" style="margin-top:14px">
+              <h2>Videos y audio</h2>
+              <label>Reproductor</label>
+              <select id="aMotor"><option value="integrado">Integrado en Lumbrera (recomendado)</option><option value="vlc">VLC a pantalla completa</option></select>
+              <p class="ayuda" id="aVlcInfo"></p>
+              <div class="fila"><button class="btn" id="guardarMotor">Guardar</button></div>
             </div>
             <div class="tarjeta" style="margin-top:14px">
               <h2>Biblias instaladas</h2>
@@ -288,6 +339,12 @@
       <div class="fila">
         <button class="btn crece" id="ant">◀ Anterior</button>
         <button class="btn pri crece" id="sig">Siguiente ▶</button>
+      </div>
+      <div class="tarjeta lat-medio oculto" id="latMedio">
+        <div class="fila"><span class="rep-tipo chico" id="lmTipo"><svg class="ico"><use href="#i-medios"/></svg></span><div class="crece" style="min-width:0"><b class="corta" id="lmNombre"></b><span class="suave pequeno" id="lmTiempo"></span></div>
+          <button class="btn redondo chico" id="lmPlay" title="Reproducir / pausa"><svg class="ico"><use href="#i-pausa"/></svg></button>
+          <button class="btn redondo chico" id="lmStop" title="Detener"><svg class="ico"><use href="#i-stop"/></svg></button></div>
+        <div class="progreso"><span id="lmBarra"></span></div>
       </div>
       <div class="tarjeta" style="padding:10px 12px">
         <div class="fila"><span class="suave pequeno crece">Cuenta regresiva</span><b id="latCuenta">—</b></div>

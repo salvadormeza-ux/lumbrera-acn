@@ -43,6 +43,7 @@ function irPestana(t) {
   if (t === 'ajustes') cargarAjustes();
   if (t === 'lista') pintarLista();
   if (t === 'imagenes') cargarImagenes();
+  if (t === 'medios') cargarMedios();
 }
 $$('#nav button').forEach(b => b.onclick = () => irPestana(b.dataset.tab));
 
@@ -163,6 +164,7 @@ addEventListener('keydown', e => {
 // ---------- estado en vivo ----------
 function renderEstado(e) {
   sincronizarVivo(e);
+  pintarReproductor(e.medio || {});
   $$('#modos [data-modo]').forEach(b => b.classList.toggle('activo', b.dataset.modo === e.modo && e.modo !== 'texto'));
   $('#modoActual').textContent = { texto: '● En pantalla', negro: '■ Negro', limpio: '○ Solo fondo', logo: '✦ Logo' }[e.modo] || e.modo;
   $('#modoActual').style.borderColor = e.modo === 'texto' ? 'var(--vivo)' : 'var(--borde)';
@@ -433,7 +435,7 @@ function agregarALista(item) { lista.push(item); guardarLista(); toast('Agregado
 function pintarLista() {
   const cont = $('#listaCulto');
   cont.innerHTML = lista.length ? '' : '<p class="suave">La lista está vacía.</p>';
-  const ico = { cancion: '🎵', biblia: '📖', texto: '📝', imagen: '🖼️' };
+  const ico = { cancion: '🎵', biblia: '📖', texto: '📝', medio: '🎬', imagen: '🖼️' };
   lista.forEach((it, i) => {
     const d = document.createElement('div');
     d.className = 'item fila';
@@ -456,6 +458,10 @@ async function abrirItem(it) {
     if (it.biblia && [...$('#selBiblia').options].some(o => o.value === it.biblia)) { $('#selBiblia').value = it.biblia; await cargarLibros(); }
     $('#refBiblia').value = it.ref; irReferencia();
   } else if (it.tipo === 'texto') proyectarTexto(it.titulo, it.texto);
+  else if (it.tipo === 'medio') {
+    irPestana('medios');
+    reproducirMedio(it.nombre);
+  }
   else if (it.tipo === 'imagen') {
     irPestana('imagenes');
     await cargarImagenes();
@@ -466,6 +472,7 @@ async function abrirItem(it) {
 }
 $('#listaVaciar').onclick = () => { if (lista.length && confirm('¿Vaciar la lista del culto?')) { lista = []; guardarLista(); } };
 $('#listaTexto').onclick = () => { irPestana('tiempos'); $('#libreTexto').focus(); };
+$('#listaMedio').onclick = () => { irPestana('medios'); toast('Use «+ Lista» en el video o audio que quiera agregar'); };
 $('#listaImagen').onclick = () => { irPestana('imagenes'); toast('Use «+ Lista» en la foto que quiera agregar'); };
 
 // ---------- AVISOS Y TIEMPOS ----------
@@ -564,6 +571,8 @@ zonaPrincipal.addEventListener('drop', e => {
   e.preventDefault();
   const fotos = [...e.dataTransfer.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name));
   if (fotos.length) subirFotos(fotos);
+  const medios = [...e.dataTransfer.files].filter(esMedio);
+  if (medios.length) subirMedios(medios);
 });
 // pasar solas
 function programarAuto() {
@@ -597,6 +606,9 @@ async function cargarAjustes() {
   $('#aColorTexto').value = s.color_texto; $('#aColorFondo').value = s.color_fondo; $('#aColorAviso').value = s.color_aviso || '#9bd3ff';
   opciones($('#aImagen'), info.fondos, s.imagen_fondo, '— Sin imagen (solo color) —');
   opciones($('#aLogo'), info.fondos, s.logo, '— Sin logo (muestra el nombre) —');
+  opciones($('#aDescanso'), info.fondos, s.descanso, '— Sin imagen (usa el logo) —');
+  $('#aMotor').value = info.motor || 'integrado';
+  $('#aVlcInfo').innerHTML = info.vlc ? '✓ VLC está instalado en este equipo.' : 'VLC no está instalado: si elige VLC se usará el reproductor integrado. Descárguelo gratis desde <b>videolan.org</b>.';
   $('#aOsc').value = s.oscurecer; $('#aOscV').textContent = s.oscurecer;
   $('#aSombra').checked = s.sombra; $('#aMayus').checked = s.mayusculas; $('#aRef').checked = s.mostrar_referencia;
   $('#aObs').value = s.obs_tamano; $('#aObsV').textContent = s.obs_tamano; $('#aFranja').checked = s.obs_franja;
@@ -620,7 +632,7 @@ function estiloForm() {
   return {
     fuente: $('#aFuente').value, alineacion: $('#aAlineacion').value, tamano_max: Number($('#aTamano').value),
     color_texto: $('#aColorTexto').value, color_fondo: $('#aColorFondo').value, color_aviso: $('#aColorAviso').value,
-    imagen_fondo: $('#aImagen').value, oscurecer: Number($('#aOsc').value), logo: $('#aLogo').value,
+    imagen_fondo: $('#aImagen').value, oscurecer: Number($('#aOsc').value), logo: $('#aLogo').value, descanso: $('#aDescanso').value,
     sombra: $('#aSombra').checked, mayusculas: $('#aMayus').checked, mostrar_referencia: $('#aRef').checked,
     obs_tamano: Number($('#aObs').value), obs_franja: $('#aFranja').checked,
   };
@@ -640,10 +652,12 @@ $('#archivoImagen').onchange = async e => {
   const fd = new FormData(); fd.append('archivo', f);
   try {
     const r = await post('/api/subir-imagen', fd);
-    const actualImg = $('#aImagen').value, actualLogo = $('#aLogo').value;
+    const act = { aImagen: $('#aImagen').value, aLogo: $('#aLogo').value, aDescanso: $('#aDescanso').value };
+    act[destinoSubida] = r.nombre;
     const i2 = await get('/api/info');
-    opciones($('#aImagen'), i2.fondos, destinoSubida === 'aImagen' ? r.nombre : actualImg, '— Sin imagen (solo color) —');
-    opciones($('#aLogo'), i2.fondos, destinoSubida === 'aLogo' ? r.nombre : actualLogo, '— Sin logo (muestra el nombre) —');
+    opciones($('#aImagen'), i2.fondos, act.aImagen, '— Sin imagen (solo color) —');
+    opciones($('#aLogo'), i2.fondos, act.aLogo, '— Sin logo (muestra el nombre) —');
+    opciones($('#aDescanso'), i2.fondos, act.aDescanso, '— Sin imagen (usa el logo) —');
     toast('Imagen subida · recuerde «Guardar apariencia»');
   } catch (err) { toast(err.message, true); }
 };
@@ -660,7 +674,171 @@ $('#guardarClave').onclick = async () => {
     toast('Clave cambiada');
   } catch (e) { toast(e.message, true); }
 };
+$('#guardarMotor').onclick = async () => {
+  try { await post('/api/ajustes', { motor: $('#aMotor').value }); toast('Reproductor guardado'); cargarMedios(); } catch (e) { toast(e.message, true); }
+};
 $('#salir').onclick = async () => { await post('/api/logout'); location.reload(); };
+
+// ---------- VIDEOS Y AUDIO ----------
+let medios = [], motorMedio = 'integrado', duraciones = {};
+const esMedio = f => /^(video|audio)\//.test(f.type) || /\.(mp4|m4v|webm|mov|mkv|avi|wmv|mpg|mpeg|ogv|mp3|m4a|aac|wav|ogg|oga|opus|flac|wma)$/i.test(f.name);
+const nombreMedio = n => n.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+const tamLindo = b => b > 1 << 30 ? (b / (1 << 30)).toFixed(1) + ' GB' : b > 1 << 20 ? Math.round(b / (1 << 20)) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const icoUse = id => `<svg class="ico"><use href="#i-${id}"/></svg>`;
+
+async function cargarMedios() {
+  try {
+    const r = await get('/api/medios');
+    medios = r.medios; motorMedio = r.motor;
+    $('#mMotor').textContent = motorMedio === 'vlc' ? 'Se reproducen con VLC a pantalla completa' : 'Se reproducen en el proyector (reproductor integrado)';
+  } catch (e) { toast(e.message, true); return; }
+  pintarMedios();
+}
+function pintarMedios() {
+  const q = $('#mBuscar').value.trim().toLowerCase(), f = $('#mFiltro').value;
+  const ls = medios.filter(m => (!q || m.nombre.toLowerCase().includes(q)) && (!f || m.tipo === f));
+  const cont = $('#medios');
+  const actual = ((Vivo.estado || {}).medio || {});
+  cont.innerHTML = ls.length ? '' : `<p class="suave">${medios.length ? 'Sin resultados.' : 'Todavía no hay videos ni audios. Agréguelos con «Agregar archivos» o arrástrelos aquí.'}</p>`;
+  ls.forEach(m => {
+    const d = document.createElement('div');
+    const enVivo = actual.archivo === m.nombre && actual.estado !== 'detenido';
+    d.className = 'foto medio' + (enVivo ? ' vivo' : '');
+    d.dataset.nombre = m.nombre;
+    d.title = 'Clic para reproducir · ' + m.nombre;
+    const url = '/multimedia/' + encodeURIComponent(m.nombre);
+    d.innerHTML = (m.tipo === 'video'
+      ? `<video muted preload="metadata" src="${url}#t=2"></video>`
+      : `<div class="ondas">${icoUse('audio')}</div>`) +
+      `<span class="n">${m.tipo === 'video' ? 'VIDEO' : 'AUDIO'}</span><span class="dur" data-dur="${escaparHTML(m.nombre)}">${duraciones[m.nombre] ? mmss(duraciones[m.nombre] * 1000) : ''}</span>
+      <span class="jugar">${icoUse(enVivo && actual.estado === 'reproduciendo' ? 'pausa' : 'play')}</span>
+      <div class="pie"><span>${escaparHTML(nombreMedio(m.nombre))} <small class="suave">· ${tamLindo(m.bytes)}</small></span><button class="btn" data-a="lista" title="Agregar a la lista del culto">+ Lista</button><button class="btn peligro" data-a="del" title="Borrar">✕</button></div>`;
+    const v = d.querySelector('video');
+    if (v) v.addEventListener('loadedmetadata', () => fijarDuracion(m.nombre, v.duration));
+    else if (!duraciones[m.nombre]) { const a = new Audio(); a.preload = 'metadata'; a.src = url; a.onloadedmetadata = () => fijarDuracion(m.nombre, a.duration); }
+    d.onclick = async ev => {
+      const a = ev.target.closest('[data-a]');
+      if (a && a.dataset.a === 'lista') return agregarALista({ tipo: 'medio', nombre: m.nombre, titulo: nombreMedio(m.nombre) });
+      if (a && a.dataset.a === 'del') {
+        if (!confirm(`¿Borrar «${nombreMedio(m.nombre)}» de Lumbrera?`)) return;
+        try { await api('DELETE', '/api/medios/' + encodeURIComponent(m.nombre)); toast('Archivo borrado'); cargarMedios(); } catch (e) { toast(e.message, true); }
+        return;
+      }
+      if (enVivo) return medio(actual.estado === 'reproduciendo' ? 'pausa' : 'continuar');
+      reproducirMedio(m.nombre);
+    };
+    cont.appendChild(d);
+  });
+}
+function fijarDuracion(n, d) {
+  if (!isFinite(d) || d <= 0) return;
+  duraciones[n] = d;
+  $$('[data-dur]').forEach(x => { if (x.dataset.dur === n) x.textContent = mmss(d * 1000); });
+}
+$('#mBuscar').oninput = pintarMedios;
+$('#mFiltro').onchange = pintarMedios;
+
+async function medio(accion, extra) {
+  try { await post('/api/medio', Object.assign({ accion }, extra || {})); } catch (e) { toast(e.message, true); }
+}
+function reproducirMedio(nombre) { medio('reproducir', { archivo: nombre }); }
+
+// subida con barra de progreso (los videos pueden pesar varios GB)
+function subirMedios(files) {
+  files = [...files].filter(esMedio);
+  if (!files.length) return toast('Elija videos (MP4…) o audios (MP3…)', true);
+  irPestana('medios');
+  const fd = new FormData();
+  files.forEach(f => fd.append('archivos', f));
+  const total = files.reduce((t, f) => t + f.size, 0);
+  const x = new XMLHttpRequest();
+  x.open('POST', '/api/medios');
+  x.upload.onprogress = ev => {
+    const p = ev.lengthComputable ? Math.floor(ev.loaded / ev.total * 100) : 0;
+    $('#mSoltar').innerHTML = `<div class="progreso grande"><span style="width:${p}%"></span></div>Subiendo ${files.length} archivo(s) · ${tamLindo(ev.loaded)} de ${tamLindo(total)} (${p}%)`;
+  };
+  x.onload = () => {
+    restaurarSoltar();
+    let r = {};
+    try { r = JSON.parse(x.responseText); } catch (_) { }
+    if (x.status === 401) return location.reload();
+    if (x.status !== 200) return toast(r.error || 'No se pudo subir', true);
+    const err = r.errores || [];
+    toast(`${r.subidos.length} archivo(s) agregado(s)` + (err.length ? ' · ' + err.length + ' con error: ' + err[0] : ''), err.length > 0);
+    cargarMedios();
+  };
+  x.onerror = () => { restaurarSoltar(); toast('Se cortó la subida', true); };
+  x.send(fd);
+}
+const textoSoltar = $('#mSoltar').innerHTML;
+function restaurarSoltar() { $('#mSoltar').innerHTML = textoSoltar; }
+$('#mSubir').onclick = () => $('#mArchivos').click();
+$('#mArchivos').onchange = e => { const f = [...e.target.files]; e.target.value = ''; subirMedios(f); };
+
+// reproductor
+let vlcInfo = null, arrastrando = false;
+function posMedio(m) {
+  if (m.motor === 'vlc' && vlcInfo && vlcInfo.activo && vlcInfo.duracion) return vlcInfo.tiempo;
+  return m.estado === 'reproduciendo' ? m.pos + (Vivo.ahora() - m.ref) / 1000 : m.pos;
+}
+function durMedio(m) {
+  if (m.motor === 'vlc' && vlcInfo && vlcInfo.duracion) return vlcInfo.duracion;
+  return duraciones[m.archivo] || 0;
+}
+function pintarReproductor(m) {
+  const activo = m.archivo && m.estado && m.estado !== 'detenido';
+  const tipo = m.tipo === 'audio' ? 'audio' : 'medios';
+  $('#rTipo').innerHTML = icoUse(tipo);
+  $('#lmTipo').innerHTML = icoUse(tipo);
+  $('#reproductor').classList.toggle('activo', !!activo);
+  $('#rNombre').textContent = activo ? nombreMedio(m.archivo) : 'Nada en reproducción';
+  $('#rEstado').textContent = !activo ? 'Elija un video o audio de la lista'
+    : (m.estado === 'reproduciendo' ? '● Reproduciendo' : '❚❚ En pausa') + (m.tipo === 'video' ? ' · en el proyector' : ' · por los parlantes del PC') + (m.motor === 'vlc' ? ' · VLC' : '');
+  $('#rPlay').innerHTML = icoUse(activo && m.estado === 'reproduciendo' ? 'pausa' : 'play');
+  $('#lmPlay').innerHTML = icoUse(m.estado === 'reproduciendo' ? 'pausa' : 'play');
+  $('#rPos').disabled = !activo;
+  if (document.activeElement !== $('#rVol')) $('#rVol').value = m.volumen || 100;
+  $('#rBucle').checked = !!m.bucle;
+  $('#latMedio').classList.toggle('oculto', !activo);
+  $('#lmNombre').textContent = activo ? nombreMedio(m.archivo) : '';
+  if (!duraciones[m.archivo] && m.archivo) { const a = document.createElement(m.tipo === 'video' ? 'video' : 'audio'); a.preload = 'metadata'; a.src = '/multimedia/' + encodeURIComponent(m.archivo); a.onloadedmetadata = () => fijarDuracion(m.archivo, a.duration); }
+  if (pestana === 'medios') $$('#medios .medio').forEach(d => {
+    const v = d.dataset.nombre === m.archivo && activo;
+    d.classList.toggle('vivo', v);
+    d.querySelector('.jugar').innerHTML = icoUse(v && m.estado === 'reproduciendo' ? 'pausa' : 'play');
+  });
+}
+setInterval(async () => {
+  const m = (Vivo.estado || {}).medio || {};
+  const activo = m.archivo && m.estado && m.estado !== 'detenido';
+  if (m.motor === 'vlc' && activo) { try { vlcInfo = await get('/api/medio/vlc'); } catch (_) { } } else vlcInfo = null;
+  const d = durMedio(m), p = activo ? Math.max(0, Math.min(d || Infinity, posMedio(m))) : 0;
+  $('#rActual').textContent = mmss(p * 1000);
+  $('#rTotal').textContent = d ? mmss(d * 1000) : '--:--';
+  if (!arrastrando) $('#rPos').value = d ? Math.round(p / d * 1000) : 0;
+  $('#lmTiempo').textContent = activo ? mmss(p * 1000) + (d ? ' / ' + mmss(d * 1000) : '') : '';
+  $('#lmBarra').style.width = d ? Math.min(100, p / d * 100) + '%' : '0';
+}, 500);
+$('#rPlay').onclick = $('#lmPlay').onclick = () => {
+  const m = (Vivo.estado || {}).medio || {};
+  if (m.estado === 'reproduciendo') medio('pausa');
+  else if (m.estado === 'pausado') medio('continuar');
+  else {
+    const primero = $('#medios .medio');
+    if (primero) reproducirMedio(primero.dataset.nombre); else toast('Elija un video o audio de la lista');
+  }
+};
+$('#rStop').onclick = $('#lmStop').onclick = () => medio('detener');
+$('#rReiniciar').onclick = () => medio('ir', { pos: 0 });
+$('#rPos').addEventListener('input', () => { arrastrando = true; });
+$('#rPos').addEventListener('change', () => {
+  arrastrando = false;
+  const m = (Vivo.estado || {}).medio || {}, d = durMedio(m);
+  if (d) medio('ir', { pos: Number($('#rPos').value) / 1000 * d });
+});
+let tVol;
+$('#rVol').oninput = () => { clearTimeout(tVol); tVol = setTimeout(() => medio('volumen', { volumen: Number($('#rVol').value) }), 120); };
+$('#rBucle').onchange = () => medio('bucle', { bucle: $('#rBucle').checked });
 
 // ---------- inicio ----------
 (async () => {

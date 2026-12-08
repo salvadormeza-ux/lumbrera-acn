@@ -59,6 +59,7 @@
     <button class="btn" data-t="canciones">Canciones</button>
     <button class="btn" data-t="biblia">Biblia</button>
     <button class="btn" data-t="fotos">Fotos</button>
+    <button class="btn" data-t="medios">Video</button>
   </div>
 
   <div data-p="laminas" class="listac" id="laminas"></div>
@@ -72,6 +73,15 @@
     <div class="fila"><input type="text" id="qB" class="crece" placeholder="Ej: Juan 3:16"><button class="btn pri" id="irB">Ir</button></div>
     <p class="ayuda">Proyecta el versículo y luego avanza con ▶.</p>
   </div>
+  <div data-p="medios" class="oculto">
+    <div class="fila" style="margin-bottom:8px">
+      <button class="btn crece" id="mcPlay">▶ / ❚❚</button>
+      <button class="btn crece" id="mcStop">■ Detener</button>
+    </div>
+    <div class="suave pequeno" id="mcEstado" style="margin-bottom:8px">Nada en reproducción</div>
+    <div class="listac" id="mcLista"></div>
+  </div>
+
   <div data-p="fotos" class="oculto">
     <button class="btn pri" id="fSubir" style="width:100%;padding:12px">📷 Subir fotos desde el celular</button>
     <input type="file" id="fArch" accept="image/*" multiple class="oculto">
@@ -131,6 +141,36 @@ function render(e) {
   }
   $$('#laminas .lam').forEach(d => d.classList.toggle('on', Number(d.dataset.i) === e.indice));
 }
+
+// videos y audio
+async function cargarMediosC() {
+  try {
+    const r = await api('GET', '/api/medios');
+    $('#mcLista').innerHTML = r.medios.length ? '' : '<p class="suave pequeno">No hay videos ni audios cargados.</p>';
+    r.medios.forEach(m => {
+      const d = document.createElement('div');
+      d.className = 'lam';
+      d.innerHTML = `<small>${m.tipo === 'video' ? 'VIDEO' : 'AUDIO'}</small>${escaparHTML(m.nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}`;
+      d.onclick = () => { vibrar(); api('POST', '/api/medio', { accion: 'reproducir', archivo: m.nombre }).catch(e => toast(e.message, true)); };
+      $('#mcLista').appendChild(d);
+    });
+  } catch (e) { }
+}
+$('#mcPlay').onclick = () => {
+  const m = (Vivo.estado || {}).medio || {};
+  vibrar();
+  if (m.estado === 'reproduciendo') api('POST', '/api/medio', { accion: 'pausa' });
+  else if (m.estado === 'pausado') api('POST', '/api/medio', { accion: 'continuar' });
+};
+$('#mcStop').onclick = () => { vibrar(); api('POST', '/api/medio', { accion: 'detener' }); };
+setInterval(() => {
+  const m = (Vivo.estado || {}).medio || {};
+  if (!m.archivo || m.estado === 'detenido' || !m.estado) { $('#mcEstado').textContent = 'Nada en reproducción'; return; }
+  const pos = m.estado === 'reproduciendo' ? m.pos + (Vivo.ahora() - m.ref) / 1000 : m.pos;
+  $('#mcEstado').textContent = (m.estado === 'pausado' ? '❚❚ En pausa · ' : '▶ ') + m.archivo.replace(/\.[^.]+$/, '').replace(/_/g, ' ') + ' · ' + mmss(pos * 1000);
+}, 500);
+document.querySelector('[data-t="medios"]').addEventListener('click', cargarMediosC);
+
 Vivo.conectar(render, ok => { $('#con .punto').className = 'punto ' + (ok ? 'ok' : 'mal'); });
 
 // canciones

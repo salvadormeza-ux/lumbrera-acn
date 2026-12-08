@@ -17,5 +17,5 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsg
 Ver `recursos/LEEME.txt` y `recursos/CHANGELOG.txt`.
 
 ## Versiones
-El instalador lleva la versión en el nombre (`Instalar_Lumbrera_ACN_v2.2.0.exe`), igual que `version` en `config.go`
+El instalador lleva la versión en el nombre (`Instalar_Lumbrera_ACN_v2.3.0.exe`), igual que `version` en `config.go`
 y la primera entrada de `recursos/CHANGELOG.txt`.

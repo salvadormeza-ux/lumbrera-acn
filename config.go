@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const version = "2.2.0"
+const version = "2.3.0"
 
 var (
 	baseDir    string // C:\Lumbrera
@@ -53,6 +53,7 @@ type Estilo struct {
 	MostrarRef  bool   `json:"mostrar_referencia"`
 	Alineacion  string `json:"alineacion"`
 	Logo        string `json:"logo"`
+	Descanso    string `json:"descanso"` // imagen 16:9 a pantalla completa para «Logo» (F10)
 	ColorAviso  string `json:"color_aviso"`
 	OBSTamano   int    `json:"obs_tamano"`
 	OBSFranja   bool   `json:"obs_franja"`
@@ -66,6 +67,8 @@ type ConfigLumbrera struct {
 	AbrirProyector    bool   `json:"abrir_proyector_al_iniciar"`
 	PantallaProyector int    `json:"pantalla_proyector"` // 0 = automática (la 2ª)
 	Navegador         string `json:"navegador"`          // ruta opcional a Edge/Chrome
+	Motor             string `json:"motor_multimedia"`   // integrado | vlc
+	VLC               string `json:"vlc"`                // ruta opcional a vlc.exe
 	Estilo            Estilo `json:"estilo"`
 	VersionConfig     int    `json:"version_config"`
 }

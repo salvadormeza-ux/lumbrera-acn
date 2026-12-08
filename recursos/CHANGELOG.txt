@@ -1,6 +1,16 @@
 LUMBRERA — Registro de versiones
 Informática DLA SpA
 
+2.3.0 — 08-12-2026
+ - Nueva pestaña «Videos y audio»: subir videos (MP4, WEBM, MOV, MKV…) y audios (MP3, M4A, WAV…),
+   arrastrándolos o con el botón, con barra de progreso para archivos grandes.
+ - Reproductor con reproducir/pausa, detener, barra para adelantar o retroceder, volumen y repetir.
+   Los videos se ven a pantalla completa en el proyector y los audios suenan por los parlantes del PC.
+ - Reproductor a elegir en Ajustes: integrado (recomendado) o VLC a pantalla completa en la 2ª pantalla.
+ - Videos y audios en la Lista del culto, en la vista En vivo, en Escenario y en el control del celular.
+ - Pantalla de descanso (botón Logo · F10): ahora se puede subir una imagen 16:9 a pantalla completa.
+ - Diseño renovado de la consola: íconos, tipografía, botones y tarjetas más claros.
+
 2.2.0 — 01-12-2026
  - Nueva pestaña «Imágenes»: cargue fotos JPG o PNG (también WEBP, GIF o BMP), varias a la vez,
    con el botón «+ Agregar fotos» o arrastrándolas sobre la consola.

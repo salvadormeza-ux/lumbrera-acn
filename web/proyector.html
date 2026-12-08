@@ -17,6 +17,9 @@
   #logo{opacity:0}
   #logo img{max-width:46vw;max-height:46vh;object-fit:contain;filter:drop-shadow(0 6px 30px rgba(0,0,0,.45))}
   #logo .nombre{font-size:6vh;font-weight:700;letter-spacing:.04em;text-align:center;padding:0 6vw}
+  #logo img.descanso{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;filter:none}
+  #medio{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
+  #medio video{width:100%;height:100%;object-fit:contain;display:block}
   #fotos{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s}
   #fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .6s ease}
   #cuenta{opacity:0}
@@ -37,6 +40,8 @@
   <div class="capa" id="capaA"><div class="caja"><div class="texto"></div></div><div class="ref"></div></div>
   <div class="capa" id="capaB" style="opacity:0"><div class="caja"><div class="texto"></div></div><div class="ref"></div></div>
   <div id="fotos"><img id="fotoA" alt=""><img id="fotoB" alt=""></div>
+  <div id="medio"><video id="vid" playsinline preload="auto"></video></div>
+  <audio id="aud" preload="auto"></audio>
   <div class="capa" id="cuenta"><div class="t"></div><div class="n"></div></div>
   <div id="aviso"><span></span></div>
 </div>
@@ -64,7 +69,9 @@ function aplicarEstilo(e) {
     t.style.textShadow = s.sombra ? '0 3px 12px rgba(0,0,0,.75), 0 1px 3px rgba(0,0,0,.9)' : 'none';
   });
   document.querySelectorAll('.ref').forEach(r => { r.style.display = s.mostrar_referencia ? '' : 'none'; r.style.textShadow = s.sombra ? '0 2px 8px rgba(0,0,0,.8)' : 'none'; });
-  $('#logo').innerHTML = s.logo
+  $('#logo').innerHTML = s.descanso
+    ? `<img class="descanso" src="/fondos/${encodeURIComponent(s.descanso)}" alt="">`
+    : s.logo
     ? `<img src="/fondos/${encodeURIComponent(s.logo)}" alt="">`
     : `<div class="nombre">${escaparHTML(e.iglesia || '')}</div>`;
   $('#aviso').style.color = s.color_aviso || '#9bd3ff';
@@ -106,6 +113,7 @@ function hayFoto(e) { return !!(e.actual && e.actual.imagen); }
 
 function render(e) {
   aplicarEstilo(e);
+  sincronizarMedio(e);
   const foto = hayFoto(e);
   const mostrarTexto = e.modo === 'texto' && !e.cuenta.activa && !foto;
   pintarFoto(e);
@@ -144,6 +152,43 @@ function tic() {
   }
   requestAnimationFrame(tic);
 }
+
+
+// ---------- videos y audios (motor integrado) ----------
+const vid = $('#vid'), aud = $('#aud');
+function objetivo(m) { return m.estado === 'reproduciendo' ? m.pos + (Vivo.ahora() - m.ref) / 1000 : m.pos; }
+function soltar(el) { if (el.dataset.archivo) { el.pause(); el.removeAttribute('src'); el.load(); el.dataset.archivo = ''; } }
+function sincronizarMedio(e) {
+  const m = e.medio || {};
+  const activo = m.motor === 'integrado' && m.estado && m.estado !== 'detenido' && m.archivo;
+  if (!activo) { soltar(vid); soltar(aud); $('#medio').style.opacity = 0; return; }
+  const el = m.tipo === 'video' ? vid : aud;
+  soltar(m.tipo === 'video' ? aud : vid);
+  if (el.dataset.archivo !== m.archivo) {
+    el.dataset.archivo = m.archivo;
+    el.src = '/multimedia/' + encodeURIComponent(m.archivo);
+  }
+  el.dataset.rev = m.rev;
+  el.loop = !!m.bucle;
+  el.muted = previa;
+  el.volume = Math.max(0, Math.min(1, (m.volumen || 0) / 100));
+  const t = objetivo(m);
+  if (el.readyState >= 1 && Math.abs(el.currentTime - t) > 1.2 && !(m.bucle && el.duration && t > el.duration)) {
+    try { el.currentTime = t; } catch (_) { }
+  }
+  if (m.estado === 'reproduciendo' && el.paused) el.play().catch(() => { });
+  if (m.estado === 'pausado' && !el.paused) el.pause();
+  $('#medio').style.opacity = m.tipo === 'video' && e.modo === 'texto' ? 1 : 0;
+}
+[vid, aud].forEach(el => {
+  el.addEventListener('loadedmetadata', () => Vivo.estado && sincronizarMedio(Vivo.estado));
+  el.addEventListener('ended', () => {
+    const m = (Vivo.estado || {}).medio || {};
+    if (previa || el.loop) return;
+    fetch('/api/medio/terminado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archivo: m.archivo, rev: m.rev }) }).catch(() => { });
+  });
+});
+setInterval(() => Vivo.estado && sincronizarMedio(Vivo.estado), 1000);
 
 Vivo.conectar(render, ok => { $('#estado').style.opacity = ok ? 0 : 0.8; });
 requestAnimationFrame(tic);

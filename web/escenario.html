@@ -31,7 +31,7 @@
 <div class="grid">
   <header>
     <span class="reloj" id="reloj">--:--</span>
-    <span><span class="modo" id="modo"></span> <span class="cuenta" id="cuenta"></span></span>
+    <span><span class="modo" id="modo"></span> <span class="cuenta" id="cuenta"></span> <span class="cuenta" id="medioE"></span></span>
     <span class="crono" id="crono" title="Cronómetro del predicador">00:00</span>
   </header>
   <main>
@@ -73,6 +73,10 @@ function tic() {
     c.className = 'crono' + (lim && ms > lim ? ' pasado' : lim && ms > lim - 5 * 60000 ? ' cerca' : '');
     const r = e.cuenta.fin - Vivo.ahora();
     $('#cuenta').textContent = e.cuenta.activa && r > 0 ? '⏳ ' + mmss(r + 999) : '';
+    const m = e.medio || {};
+    const pos = m.estado === 'reproduciendo' ? m.pos + (Vivo.ahora() - m.ref) / 1000 : m.pos;
+    $('#medioE').textContent = m.archivo && m.estado && m.estado !== 'detenido'
+      ? (m.estado === 'pausado' ? '❚❚ ' : '▶ ') + (m.tipo === 'audio' ? 'Audio: ' : 'Video: ') + m.archivo.replace(/\.[^.]+$/, '').replace(/_/g, ' ') + ' · ' + mmss(pos * 1000) : '';
   }
   setTimeout(tic, 250);
 }

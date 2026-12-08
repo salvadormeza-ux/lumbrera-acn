@@ -66,9 +66,10 @@ type Estado struct {
 		Acumulado int64 `json:"acumulado"`
 		LimiteMin int   `json:"limite_min"`
 	} `json:"crono"`
-	MensajeEscenario string `json:"mensaje_escenario"`
-	Estilo           Estilo `json:"estilo"`
-	Iglesia          string `json:"iglesia"`
+	MensajeEscenario string      `json:"mensaje_escenario"`
+	Medio            MedioEstado `json:"medio"`
+	Estilo           Estilo      `json:"estilo"`
+	Iglesia          string      `json:"iglesia"`
 }
 
 type App struct {
@@ -100,7 +101,7 @@ func nuevaApp(dir string) (*App, error) {
 		}
 		escribirJSON(a.cfgPath, a.cfg)
 	}
-	for _, d := range []string{"biblias", "canciones", "fondos", "imagenes"} {
+	for _, d := range []string{"biblias", "canciones", "fondos", "imagenes", "multimedia"} {
 		os.MkdirAll(filepath.Join(a.datos, d), 0o755)
 	}
 	asegurarBibliaIncluida(filepath.Join(a.datos, "biblias"))
@@ -120,6 +121,7 @@ func nuevaApp(dir string) (*App, error) {
 	a.estado.Iglesia = a.cfg.Iglesia
 	a.estado.Cuenta.Texto = "El culto comienza en"
 	a.estado.Crono.LimiteMin = 40
+	a.estado.Medio = MedioEstado{Estado: "detenido", Volumen: 100}
 	return a, nil
 }
 
@@ -331,6 +333,22 @@ func (a *App) rutas() http.Handler {
 		}
 		jsonOK(w, map[string]bool{"ok": true})
 	}))
+	a.rutasMedios(mux)
+	// el proyector avisa que un video/audio terminó (motor integrado)
+	mux.HandleFunc("POST /api/medio/terminado", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Archivo string `json:"archivo"`
+			Rev     int64  `json:"rev"`
+		}
+		json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req)
+		a.mu.Lock()
+		m := a.estado.Medio
+		a.mu.Unlock()
+		if m.Motor == "integrado" && m.Archivo == req.Archivo && m.Rev == req.Rev && m.Estado == "reproduciendo" {
+			a.controlarMedio("terminado", "", nil, nil, nil)
+		}
+		jsonOK(w, map[string]bool{"ok": true})
+	})
 	mux.HandleFunc("GET /api/ping", func(w http.ResponseWriter, r *http.Request) {
 		jsonOK(w, map[string]string{"app": "lumbrera", "version": version})
 	})
@@ -513,7 +531,7 @@ func (a *App) rutas() http.Handler {
 			"version": version, "iglesia": cfg.Iglesia, "ips": ipsLocales(), "puerto": cfg.Puerto,
 			"biblia_predeterminada": cfg.BibliaPred, "estilo": cfg.Estilo, "clave_inicial": cfg.Clave == "acn2026",
 			"pantalla_proyector": cfg.PantallaProyector, "abrir_proyector": cfg.AbrirProyector,
-			"fondos": a.listarFondos(),
+			"fondos": a.listarFondos(), "motor": cfg.Motor, "vlc": rutaVLC(cfg.VLC) != "",
 		})
 	}))
 	mux.HandleFunc("POST /api/ajustes", a.conAuth(func(w http.ResponseWriter, r *http.Request) {
@@ -525,6 +543,7 @@ func (a *App) rutas() http.Handler {
 			ClaveNueva  string  `json:"clave_nueva"`
 			Pantalla    *int    `json:"pantalla_proyector"`
 			AbrirProy   *bool   `json:"abrir_proyector"`
+			Motor       *string `json:"motor"`
 		}
 		if err := leerCuerpo(r, &req); err != nil {
 			jsonError(w, 400, "datos inválidos")
@@ -565,6 +584,10 @@ func (a *App) rutas() http.Handler {
 			if e.Logo == "." {
 				e.Logo = ""
 			}
+			e.Descanso = filepath.Base(e.Descanso)
+			if e.Descanso == "." {
+				e.Descanso = ""
+			}
 			a.cfg.Estilo = e
 		}
 		if req.BibliaPred != nil {
@@ -575,6 +598,9 @@ func (a *App) rutas() http.Handler {
 		}
 		if req.AbrirProy != nil {
 			a.cfg.AbrirProyector = *req.AbrirProy
+		}
+		if req.Motor != nil && (*req.Motor == "vlc" || *req.Motor == "integrado") {
+			a.cfg.Motor = *req.Motor
 		}
 		if err := escribirJSON(a.cfgPath, a.cfg); err != nil {
 			jsonError(w, 500, "no se pudo guardar: "+err.Error())
